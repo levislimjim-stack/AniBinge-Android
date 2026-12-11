@@ -12,15 +12,16 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
       - name: Unpack Android project
-        run: |
-          unzip -q AniBinge-Android-Cloud-Build.zip
-          cd AniBinge-Android
-          echo "PROJECT_DIR=$PWD" >> "$GITHUB_ENV"
+        run: unzip -q AniBinge-Android-Cloud-Build.zip
+
+      - name: Set project directory
+        run: echo "PROJECT_DIR=$GITHUB_WORKSPACE/AniBinge-Android" >> "$GITHUB_ENV"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -28,13 +29,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          yes | sdkmanager --licenses
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Could not find Android SDK manager"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
